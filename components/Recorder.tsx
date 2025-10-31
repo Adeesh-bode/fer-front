@@ -1,38 +1,49 @@
+// components/Recorder.tsx -- dont remove this comment
+
 "use client";
 import { useEffect, useRef, useState } from "react";
 import axios from "axios";
 import toast from "react-hot-toast";
 
-export default function Recorder({ questionIndex, questionText, onComplete }) {
-  const videoRef = useRef(null);
-  const mediaRecorderRef = useRef(null);
-  const [isRecording, setIsRecording] = useState(false);
-  const [chunks, setChunks] = useState([]);
+interface RecorderProps {
+  questionIndex: number;
+  questionText: string;
+  onComplete: (questionIndex: number, summary: any) => void;
+}
 
+export default function Recorder({ questionIndex, questionText, onComplete }: RecorderProps) {
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const [isRecording, setIsRecording] = useState(false);
+  const [chunks, setChunks] = useState<Blob[]>([]);
+
+  // Setup camera + mic
   useEffect(() => {
     async function setupCamera() {
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
-        videoRef.current.srcObject = stream;
+        if (videoRef.current) videoRef.current.srcObject = stream;
       } catch {
-        toast.error("Camera/mic access denied");
+        toast.error("Camera/microphone access denied");
       }
     }
     setupCamera();
   }, []);
 
   const startRecording = () => {
-    const stream = videoRef.current.srcObject;
-    const recorder = new MediaRecorder(stream);
-    setChunks([]);
-    recorder.ondataavailable = e => setChunks(prev => [...prev, e.data]);
-    recorder.onstop = async () => {
-      const blob = new Blob(chunks, { type: "video/mp4" });
-      const file = new File([blob], `q${questionIndex}.mp4`, { type: "video/mp4" });
+    const stream = videoRef.current?.srcObject as MediaStream;
+    if (!stream) return toast.error("Camera not ready");
 
+    const recorder = new MediaRecorder(stream, { mimeType: "video/webm" });
+    const chunksArray: Blob[] = [];
+    recorder.ondataavailable = (e) => chunksArray.push(e.data);
+
+    recorder.onstop = async () => {
+      const blob = new Blob(chunksArray, { type: "video/webm" });
+      const file = new File([blob], `q${questionIndex + 1}.mp4`, { type: "video/mp4" });
       const formData = new FormData();
       formData.append("file", file);
-      formData.append("question_index", questionIndex);
+      formData.append("question_index", String(questionIndex + 1));
 
       toast.loading("Uploading & analyzing...", { id: "upload" });
       try {
@@ -41,30 +52,39 @@ export default function Recorder({ questionIndex, questionText, onComplete }) {
         });
         toast.success("Analysis complete!", { id: "upload" });
         onComplete(questionIndex, res.data.summary);
-      } catch {
+      } catch (err) {
         toast.error("Upload failed", { id: "upload" });
       }
     };
 
     mediaRecorderRef.current = recorder;
     recorder.start();
+    setChunks([]);
     setIsRecording(true);
   };
 
   const stopRecording = () => {
-    mediaRecorderRef.current.stop();
-    setIsRecording(false);
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== "inactive") {
+      mediaRecorderRef.current.stop();
+      setIsRecording(false);
+    }
   };
 
   return (
     <div className="flex flex-col items-center">
-      <video ref={videoRef} autoPlay playsInline muted className="w-80 h-60 rounded-lg border mb-4" />
+      <video
+        ref={videoRef}
+        autoPlay
+        playsInline
+        muted
+        className="w-80 h-60 rounded-lg border mb-4 bg-black"
+      />
       {!isRecording ? (
         <button
           onClick={startRecording}
           className="px-6 py-2 bg-green-600 text-white rounded-md hover:bg-green-700"
         >
-          🎙 Start Recording
+          🎥 Start Recording
         </button>
       ) : (
         <button
