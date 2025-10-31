@@ -24,14 +24,15 @@ export default function Home() {
   //     .catch(() => toast.error("Failed to load questions"));
   // }, []);
 
-  const handleUploadResult = (questionIndex: number, summary: any) => {
-    setResults(prev => [...prev, { questionIndex, summary }]);
-    if (current < questions.length - 1) {
-      setCurrent(prev => prev + 1);
-    } else {
-      toast.success("✅ Interview completed!");
-    }
-  };
+  const handleUploadResult = (questionIndex: number, result: any) => {
+  setResults((prev) => [...prev, { questionIndex, ...result }]);
+  if (current < questions.length - 1) {
+    setCurrent((prev) => prev + 1);
+  } else {
+    toast.success("✅ Interview completed!");
+  }
+};
+
 
   // --- Summary view ---
   if (results.length === questions.length) {

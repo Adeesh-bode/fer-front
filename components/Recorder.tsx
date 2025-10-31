@@ -51,7 +51,11 @@ export default function Recorder({ questionIndex, questionText, onComplete }: Re
           headers: { "Content-Type": "multipart/form-data" },
         });
         toast.success("Analysis complete!", { id: "upload" });
-        onComplete(questionIndex, res.data.summary);
+        onComplete(questionIndex, {
+          summary: res.data.summary,
+          transcript: res.data.transcript,
+        });
+
       } catch (err) {
         toast.error("Upload failed", { id: "upload" });
       }

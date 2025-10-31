@@ -1,4 +1,4 @@
-// components/Summary.tsx -- dont remove this comment
+// components/Summary.tsx -- updated
 "use client";
 import {
   Chart as ChartJS,
@@ -11,12 +11,15 @@ import {
 } from "chart.js";
 import { Bar } from "react-chartjs-2";
 
-// ✅ Explicitly register scales & elements
 ChartJS.register(BarElement, CategoryScale, LinearScale, Tooltip, Legend, Title);
 
 interface SummaryProps {
   questions: string[];
-  results: { questionIndex: number; summary: Record<string, number> }[];
+  results: {
+    questionIndex: number;
+    summary: Record<string, number>;
+    transcript: string;
+  }[];
 }
 
 export default function Summary({ questions, results }: SummaryProps) {
@@ -35,12 +38,14 @@ export default function Summary({ questions, results }: SummaryProps) {
   }
 
   return (
-    <div className="p-8 bg-gray-100 min-h-screen">
-      <h1 className="text-3xl font-bold text-center mb-8">Interview Summary</h1>
+    <div className="p-8 bg-black min-h-screen text-white">
+      <h1 className="text-4xl font-bold text-center mb-10 text-blue-400">
+        🎯 Interview Summary
+      </h1>
 
-      {/* --- Overall chart --- */}
-      <div className="bg-white rounded-xl shadow-md p-6 mb-8">
-        <h2 className="text-xl font-semibold mb-4">
+      {/* Overall Emotion Distribution */}
+      <div className="bg-gray-900 rounded-2xl shadow-lg p-8 mb-10 border border-gray-700">
+        <h2 className="text-2xl font-semibold mb-6 text-gray-200">
           Overall Emotion Distribution
         </h2>
         <Bar
@@ -50,8 +55,8 @@ export default function Summary({ questions, results }: SummaryProps) {
               {
                 label: "Emotion %",
                 data: Object.values(overall),
-                backgroundColor: "rgba(54, 162, 235, 0.6)",
-                borderColor: "rgba(54, 162, 235, 1)",
+                backgroundColor: "rgba(0, 162, 255, 0.6)",
+                borderColor: "rgba(0, 162, 255, 1)",
                 borderWidth: 1,
               },
             ],
@@ -59,17 +64,31 @@ export default function Summary({ questions, results }: SummaryProps) {
           options={{
             responsive: true,
             plugins: { legend: { position: "top" } },
-            scales: { y: { beginAtZero: true } },
+            scales: {
+              y: {
+                beginAtZero: true,
+                ticks: { color: "white" },
+                grid: { color: "#333" },
+              },
+              x: {
+                ticks: { color: "white" },
+                grid: { color: "#333" },
+              },
+            },
           }}
         />
       </div>
 
-      {/* --- Per-question chart --- */}
+      {/* Question-wise summary */}
       {results.map((res, idx) => (
-        <div key={idx} className="bg-white rounded-xl shadow-md p-6 mb-6">
-          <h3 className="font-semibold mb-2">
+        <div
+          key={idx}
+          className="bg-gray-900 rounded-2xl shadow-lg p-8 mb-8 border border-gray-700"
+        >
+          <h3 className="text-xl font-semibold mb-4 text-blue-300">
             Q{idx + 1}: {questions[res.questionIndex]}
           </h3>
+
           <Bar
             data={{
               labels: Object.keys(res.summary),
@@ -86,9 +105,27 @@ export default function Summary({ questions, results }: SummaryProps) {
             options={{
               responsive: true,
               plugins: { legend: { position: "top" } },
-              scales: { y: { beginAtZero: true } },
+              scales: {
+                y: {
+                  beginAtZero: true,
+                  ticks: { color: "white" },
+                  grid: { color: "#333" },
+                },
+                x: {
+                  ticks: { color: "white" },
+                  grid: { color: "#333" },
+                },
+              },
             }}
           />
+
+          {/* Transcript */}
+          <div className="mt-6 p-4 bg-gray-800 rounded-lg border border-gray-700">
+            <h4 className="font-semibold text-gray-300 mb-2">🗣 Transcript</h4>
+            <p className="text-gray-200 leading-relaxed">
+              {res.transcript || "No speech detected."}
+            </p>
+          </div>
         </div>
       ))}
     </div>
